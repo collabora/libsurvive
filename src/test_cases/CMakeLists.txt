@@ -6,8 +6,9 @@ SET(SURVIVE_TESTS
 set(barycentric_svd_ADDITIONAL_SRCS ../barycentric_svd/barycentric_svd.c)
 
 IF(NOT WIN32)
-    LIST(APPEND SURVIVE_TESTS watchman)
+    LIST(APPEND SURVIVE_TESTS watchman hostile_input)
     set(watchman_ADDITIONAL_LIBS driver_vive)
+    set(hostile_input_ADDITIONAL_LIBS driver_vive)
 endif()
 SET(SURVIVE_TESTS_EXE)
 foreach(test ${SURVIVE_TESTS})
