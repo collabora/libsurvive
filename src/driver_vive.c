@@ -1506,6 +1506,10 @@ char hexstr[512];
 static char *packetToHex(const uint8_t *packet, const uint8_t *packetEnd) {
 	int count = packetEnd - packet;
 	int i;
+	if (count < 0)
+		count = 0;
+	if (count > (int)(sizeof(hexstr) / 3) - 1)
+		count = (int)(sizeof(hexstr) / 3) - 1;
 	for (i = 0; i < count; i++)
 		sprintf(&hexstr[i * 3], "%02x ", packet[i]);
 	hexstr[i * 3] = 0;
@@ -2472,7 +2476,7 @@ static bool use_watchman_v2(SurviveObject *w) {
 	}
 }
 
-void survive_handle_watchman(SurviveObject *w, uint64_t time_in_us, uint8_t *readdata) {
+void survive_handle_watchman(SurviveObject *w, uint64_t time_in_us, uint8_t *readdata, size_t datalen) {
 	// KASPER'S DECODE
 	SurviveContext *ctx = w ? w->ctx : 0;
 
@@ -2532,10 +2536,20 @@ void survive_handle_watchman(SurviveObject *w, uint64_t time_in_us, uint8_t *rea
 	 *
 	 */
 
+	if (datalen < 4) {
+		SV_WARN("Watchman packet too short: %zd bytes", datalen);
+		return;
+	}
+
 	uint16_t time = AS_SHORT(readdata[0], readdata[2]);
 	uint8_t payloadSize = readdata[1] - 1;
 	uint8_t *payloadPtr = &readdata[3];
 	uint8_t *payloadEndPtr = payloadPtr + payloadSize;
+	if (payloadEndPtr > readdata + datalen) {
+		SV_WARN("Watchman claims %d payload bytes but only %zd are in the packet; clamping", readdata[1],
+				datalen - 3);
+		payloadEndPtr = readdata + datalen;
+	}
 
 	if (use_watchman_v2(w)) {
 		SV_VERBOSE(750, "Watchman v2(%s): '%s'", w->codename, packetToHex(readdata, payloadEndPtr));
@@ -2989,10 +3003,11 @@ void survive_data_cb_locked(uint64_t time_received_us, SurviveUSBInterface *si) 
 	case USB_IF_WATCHMAN2: {
 		SurviveObject *w = obj;
 		if (id == VIVE_REPORT_RF_WATCHMAN) {
-			survive_handle_watchman(w, time_received_us, readdata);
+			survive_handle_watchman(w, time_received_us, readdata, size);
 		} else if (id == VIVE_REPORT_RF_WATCHMANx2) {
-			survive_handle_watchman(w, time_received_us, readdata);
-			survive_handle_watchman(w, time_received_us, readdata + 29);
+			survive_handle_watchman(w, time_received_us, readdata, size);
+			if (size > 29)
+				survive_handle_watchman(w, time_received_us, readdata + 29, size - 29);
 		} else if (id == VIVE_REPORT_RF_TURN_OFF) {
 			w->ison = 0; // turning off
 		} else if (id != 0) {

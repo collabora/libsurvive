@@ -118,6 +118,7 @@ SURVIVE_EXPORT void survive_usb_feature_read(SurviveObject *, const uint8_t *dat
 SURVIVE_EXPORT int parse_watchman_lightcap(struct SurviveContext *ctx, const char *codename, uint8_t time1,
 										   survive_timecode reference_time, uint8_t *readdata, size_t qty,
 										   LightcapElement *les, size_t output_cnt);
-SURVIVE_EXPORT void survive_handle_watchman(SurviveObject *w, uint64_t time_in_us, uint8_t *readdata);
+SURVIVE_EXPORT void survive_handle_watchman(SurviveObject *w, uint64_t time_in_us, uint8_t *readdata,
+											size_t datalen);
 struct SurviveUSBInfo;
 SURVIVE_EXPORT struct SurviveUSBInfo *survive_vive_register_driver(SurviveObject *so, uint16_t vid, uint16_t pid);

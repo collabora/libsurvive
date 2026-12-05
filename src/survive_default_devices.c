@@ -89,6 +89,10 @@ static int ParsePoints(SurviveContext *ctx, SurviveObject *so, char *ct0conf, FL
 	int pts = t[1].size;
 	const jsmntok_t *tk;
 	
+	if (pts > SENSORS_PER_OBJECT) {
+		SV_WARN("Config has %d sensor points; only %d are supported, ignoring the rest", pts, SENSORS_PER_OBJECT);
+		pts = SENSORS_PER_OBJECT;
+	}
 	so->sensor_ct = 0;
 	assert(*floats_out == 0);
 	*floats_out = SV_CALLOC(sizeof(**floats_out) * 32 * 3);
@@ -227,10 +231,10 @@ static int process_jsonarray(scratch_space_t *scratch, char *ct0conf, stack_entr
 				so->channel_map[i] = -1;
 
 			for (int i = 0; i < count; i++) {
-			  if(values[i] >= 0) {
+			  if(values[i] >= 0 && values[i] < max_port) {
 				so->channel_map[values[i]] = i;
 			  }
-			} 
+			}
 		}
 		free(values);
 	} else if (jsoneq(ct0conf, tk, "acc_bias") == 0) {

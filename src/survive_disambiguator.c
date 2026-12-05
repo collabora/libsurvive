@@ -7,7 +7,11 @@
 
 uint8_t survive_map_sensor_id(SurviveObject *so, uint8_t reported_id) {
 	if (so->channel_map) {
-		assert(reported_id < 32);
+		if (reported_id >= SENSORS_PER_OBJECT) {
+			SurviveContext *ctx = so->ctx;
+			SV_VERBOSE(110, "Invalid sensor %d detected hit", reported_id);
+			return -1;
+		}
 		int ole = reported_id;
 		uint8_t mapped_id = so->channel_map[ole];
 		if (mapped_id >= so->sensor_ct) {
@@ -44,6 +48,11 @@ bool handle_lightcap(SurviveObject *so, const LightcapElement *_le) {
 	uint16_t le_length = _le->length;
 	if (le_length == 0 ) {
 		SV_WARN("LightcapElement has zero length [SensorId:%d] [Timestamp:%04hX]", _le->sensor_id, _le->timestamp)
+		return false;
+	}
+
+	if (_le->sensor_id >= SENSORS_PER_OBJECT) {
+		SV_WARN("LightcapElement has invalid sensor_id %d", _le->sensor_id);
 		return false;
 	}
 
