@@ -1,7 +1,7 @@
 [build-system]
 requires = [
     "setuptools>=42",
-    "scikit-build>=0.13",
+    "scikit-build>=0.13,<1.0",
     "cmake>=3.18",
     "ninja"
 ]
